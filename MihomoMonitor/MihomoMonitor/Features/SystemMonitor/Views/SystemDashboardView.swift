@@ -93,17 +93,16 @@ struct SystemDashboardView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(9.5)
                 .background(
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .fill(Color(NSColor.controlBackgroundColor))
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .fill(Color.primary.opacity(0.055))
                         .overlay(
-                            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                .fill(Color.blue.opacity(0.06))
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .fill(Color.blue.opacity(0.08))
                         )
                         .overlay(
-                            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                .strokeBorder(Color.blue.opacity(0.22), lineWidth: 1)
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .strokeBorder(Color.blue.opacity(0.24), lineWidth: 0.75)
                         )
-                        .shadow(color: Color.black.opacity(0.04), radius: 3, y: 1)
                 )
                 
                 // Memory Usage Card
@@ -146,17 +145,16 @@ struct SystemDashboardView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(9.5)
                 .background(
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .fill(Color(NSColor.controlBackgroundColor))
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .fill(Color.primary.opacity(0.055))
                         .overlay(
-                            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                .fill(Color.green.opacity(0.06))
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .fill(Color.green.opacity(0.08))
                         )
                         .overlay(
-                            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                .strokeBorder(Color.green.opacity(0.22), lineWidth: 1)
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .strokeBorder(Color.green.opacity(0.24), lineWidth: 0.75)
                         )
-                        .shadow(color: Color.black.opacity(0.04), radius: 3, y: 1)
                 )
             }
         }

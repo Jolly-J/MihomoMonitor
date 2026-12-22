@@ -64,13 +64,12 @@ struct AppTrafficRow: View {
         }
         .padding(8)
         .background(
-            RoundedRectangle(cornerRadius: 8.5, style: .continuous)
-                .fill(Color(NSColor.controlBackgroundColor))
-                .shadow(color: Color.black.opacity(isHovered ? 0.08 : 0.03), radius: isHovered ? 3 : 1.5, y: 1)
+            RoundedRectangle(cornerRadius: 10.5, style: .continuous)
+                .fill(Color.primary.opacity(isHovered ? 0.085 : 0.05))
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 8.5, style: .continuous)
-                .strokeBorder(isHovered ? Color.accentColor.opacity(0.4) : Color.primary.opacity(0.08), lineWidth: 0.5)
+            RoundedRectangle(cornerRadius: 10.5, style: .continuous)
+                .strokeBorder(isHovered ? Color.accentColor.opacity(0.42) : Color.primary.opacity(0.09), lineWidth: 0.6)
         )
         .onHover { isHovered = $0 }
         .animation(.easeInOut(duration: 0.15), value: isHovered)

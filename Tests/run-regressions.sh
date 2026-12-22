@@ -16,8 +16,12 @@ xcrun swiftc -parse-as-library -swift-version 5 -default-isolation MainActor \
   "$SOURCE_ROOT/Services/Mihomo/MihomoClient.swift" \
   "$SOURCE_ROOT/Services/Mihomo/MihomoAPIModels.swift" \
   "$SOURCE_ROOT/Services/SystemMetricsCollector.swift" \
+  "$SOURCE_ROOT/Services/SystemNetworkMonitor.swift" \
+  "$SOURCE_ROOT/Features/NetworkSpeed/NetworkSpeedModels.swift" \
+  "$SOURCE_ROOT/Features/NetworkSpeed/NetworkSpeedViewModel.swift" \
   "$SOURCE_ROOT/Features/SystemMonitor/SystemModels.swift" \
   "$SOURCE_ROOT/Features/SystemMonitor/SystemMonitorViewModel.swift" \
+  "$SOURCE_ROOT/Shared/AppIconProvider.swift" \
   "$SOURCE_ROOT/Shared/MainViewMode.swift" \
   "$SOURCE_ROOT/AppState.swift" Tests/RegressionTests.swift
 "$TEST_OUTPUT/regressions"

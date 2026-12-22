@@ -90,7 +90,9 @@ enum RegressionTests {
         try await latestFilters()
         try await endpointReconnect()
         try await trackerShutdown(directory.appendingPathComponent("tracker.db"))
-        print("PASS: 7 regression groups, \(assertions) assertions; temporary databases only")
+        try networkSpeedFilteringAndDelta()
+        try appBundleAttributionAndExactIconMatch()
+        print("PASS: 9 regression groups, \(assertions) assertions; temporary databases only")
     }
 
     private static func check(_ condition: Bool, _ message: String) throws {
@@ -324,5 +326,94 @@ enum RegressionTests {
         try check(timedDB.getSummary(startDate: .distantPast).upload == 200, "active checkpoint persisted at 15 seconds")
         _ = await timed.stop()
         print("PASS: recovery speed denominator, buffered active save, failed shutdown retry, tracker restart")
+    }
+
+    /// 验证物理网卡过滤（排除 utun/lo/awdl 等虚拟接口）及速率计算对回退/极短间隔的保护。
+    private static func networkSpeedFilteringAndDelta() throws {
+        let upRunning: Int32 = IFF_UP | IFF_RUNNING
+        let upOnly: Int32 = IFF_UP
+        let loopbackFlags: Int32 = IFF_UP | IFF_RUNNING | IFF_LOOPBACK
+
+        try check(SystemNetworkMonitor.isPhysicalNetworkInterface(name: "en0", flags: upRunning), "en0 UP+RUNNING included")
+        try check(SystemNetworkMonitor.isPhysicalNetworkInterface(name: "en4", flags: upRunning), "en4 UP+RUNNING included")
+        try check(SystemNetworkMonitor.isPhysicalNetworkInterface(name: "pdp_ip0", flags: upRunning), "pdp_ip0 UP+RUNNING included")
+        try check(!SystemNetworkMonitor.isPhysicalNetworkInterface(name: "en0", flags: upOnly), "en0 without RUNNING excluded")
+        try check(!SystemNetworkMonitor.isPhysicalNetworkInterface(name: "lo0", flags: loopbackFlags), "lo0 excluded")
+        try check(!SystemNetworkMonitor.isPhysicalNetworkInterface(name: "utun0", flags: upRunning), "utun0 excluded")
+        try check(!SystemNetworkMonitor.isPhysicalNetworkInterface(name: "utun3", flags: upRunning), "utun3 excluded")
+        try check(!SystemNetworkMonitor.isPhysicalNetworkInterface(name: "awdl0", flags: upRunning), "awdl0 excluded")
+        try check(!SystemNetworkMonitor.isPhysicalNetworkInterface(name: "llw0", flags: upRunning), "llw0 excluded")
+        try check(!SystemNetworkMonitor.isPhysicalNetworkInterface(name: "bridge0", flags: upRunning), "bridge0 excluded")
+        try check(!SystemNetworkMonitor.isPhysicalNetworkInterface(name: "anpi0", flags: upRunning), "anpi0 excluded")
+        try check(!SystemNetworkMonitor.isPhysicalNetworkInterface(name: "ap1", flags: upRunning), "ap1 excluded")
+
+        try check(SystemNetworkMonitor.computeSpeed(currentBytes: 3000, previousBytes: 1000, elapsedSeconds: 2.0) == 1000, "normal speed delta computed")
+        try check(SystemNetworkMonitor.computeSpeed(currentBytes: 500, previousBytes: 1000, elapsedSeconds: 1.0) == 0, "counter reset safely returns 0")
+        try check(SystemNetworkMonitor.computeSpeed(currentBytes: 5000, previousBytes: 1000, elapsedSeconds: 0.01) == 0, "tiny elapsed interval safely returns 0")
+
+        // 验证仅按接口名的物理网卡判定及多子进程按 App 聚合并合并网卡集合
+        try check(SystemNetworkMonitor.isPhysicalNetworkInterfaceName("en0"), "en0 name accepted")
+        try check(!SystemNetworkMonitor.isPhysicalNetworkInterfaceName("utun2"), "utun2 name rejected")
+        try check(!SystemNetworkMonitor.isPhysicalNetworkInterfaceName("lo0"), "lo0 name rejected")
+
+        let aggregated = SystemNetworkMonitor.aggregateAppDeltas([
+            SystemNetworkMonitor.RawPidDelta(appName: "Microsoft Edge", appPath: nil, rxDelta: 2048, txDelta: 512, interfaces: ["en0"]),
+            SystemNetworkMonitor.RawPidDelta(appName: "Microsoft Edge", appPath: "/Applications/Microsoft Edge.app", rxDelta: 1024, txDelta: 512, interfaces: ["en4"]),
+            SystemNetworkMonitor.RawPidDelta(appName: "微信", appPath: "/Applications/WeChat.app", rxDelta: 500, txDelta: 100, interfaces: ["en0"])
+        ], elapsedSeconds: 1.0)
+        try check(aggregated.count == 2, "subprocesses merged into 2 apps")
+        let edge = aggregated["Microsoft Edge"]
+        try check(edge?.downSpeed == 3072 && edge?.upSpeed == 1024, "app speeds summed across child processes")
+        try check(edge?.appPath == "/Applications/Microsoft Edge.app", "non-nil appPath preserved")
+        try check(edge?.interfaces == Set(["en0", "en4"]), "app interface badges merged")
+
+        print("PASS: physical network interface filtering, speed delta guards, and app aggregation")
+    }
+
+    /// 验证最外层 .app Bundle 归因及精确图标名匹配（防止 "Code" 误劫持 "Codex"）。
+    private static func appBundleAttributionAndExactIconMatch() throws {
+        let codexPath = "/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex"
+        let codexOuter = ProcessResolver.extractOuterAppBundle(from: codexPath)
+        try check(codexOuter?.name == "ChatGPT" && codexOuter?.bundlePath == "/Applications/ChatGPT.app",
+                  "nested CodexCLI attributed to outer ChatGPT.app")
+
+        let lsPath = "/Applications/Antigravity.app/Contents/Resources/bin/language_server"
+        let lsOuter = ProcessResolver.extractOuterAppBundle(from: lsPath)
+        try check(lsOuter?.name == "Antigravity" && lsOuter?.bundlePath == "/Applications/Antigravity.app",
+                  "language_server attributed to outer Antigravity.app")
+
+        let cliPath = "/Users/jolin/flutter/bin/cache/dart-sdk/bin/dart"
+        try check(ProcessResolver.extractOuterAppBundle(from: cliPath) == nil,
+                  "plain CLI binary returns nil outer bundle")
+
+        try check(ProcessResolver.extractOuterAppBundle(from: "/opt/my.apple/tool") == nil,
+                  ".apple directory does not falsely match .app boundary")
+
+        try check(!AppIconProvider.isExactAppNameMatch("Code", target: "Codex"),
+                  "Code must not hijack Codex icon")
+        try check(AppIconProvider.isExactAppNameMatch("Code", target: "code"),
+                  "exact case-insensitive match succeeds")
+
+        // 验证三层稳态排序：低速心跳不抢位、迟滞防震荡、显著活跃正常上浮
+        let bili = NetworkAppSpeedItem(appName: "Bili", appPath: nil, downloadSpeed: 0, uploadSpeed: 0,
+                                       sessionDownloadBytes: 190 * 1024 * 1024, sessionUploadBytes: 0, interfaces: ["en0"])
+        let bambu = NetworkAppSpeedItem(appName: "Bambu", appPath: nil, downloadSpeed: 2 * 1024, uploadSpeed: 0,
+                                        sessionDownloadBytes: 40 * 1024 * 1024, sessionUploadBytes: 0, interfaces: ["en0"])
+        let lowOrder = NetworkSpeedViewModel.computeStableOrder(items: [bambu, bili], previousOrder: ["Bili", "Bambu"])
+        try check(lowOrder == ["Bili", "Bambu"], "small KB/s heartbeat (<10 KB/s) does not jump ahead of larger session app")
+
+        let fastA = NetworkAppSpeedItem(appName: "AppA", appPath: nil, downloadSpeed: 100 * 1024, uploadSpeed: 0,
+                                        sessionDownloadBytes: 1024, sessionUploadBytes: 0, interfaces: ["en0"])
+        let fastB = NetworkAppSpeedItem(appName: "AppB", appPath: nil, downloadSpeed: 112 * 1024, uploadSpeed: 0,
+                                        sessionDownloadBytes: 1024, sessionUploadBytes: 0, interfaces: ["en0"])
+        let heldOrder = NetworkSpeedViewModel.computeStableOrder(items: [fastA, fastB], previousOrder: ["AppA", "AppB"])
+        try check(heldOrder == ["AppA", "AppB"], "speed diff under 20% hysteresis keeps previous order")
+
+        let fastBStrong = NetworkAppSpeedItem(appName: "AppB", appPath: nil, downloadSpeed: 140 * 1024, uploadSpeed: 0,
+                                              sessionDownloadBytes: 1024, sessionUploadBytes: 0, interfaces: ["en0"])
+        let swappedOrder = NetworkSpeedViewModel.computeStableOrder(items: [fastA, fastBStrong], previousOrder: ["AppA", "AppB"])
+        try check(swappedOrder == ["AppB", "AppA"], "decisively faster app promotes cleanly above hysteresis threshold")
+
+        print("PASS: outer .app attribution, exact icon name matching, and stable hysteresis ordering")
     }
 }
