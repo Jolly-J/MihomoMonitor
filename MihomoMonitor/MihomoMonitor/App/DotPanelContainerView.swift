@@ -92,7 +92,7 @@ struct DotPanelContainerView: View {
                         lineWidth: 0.8
                     )
             )
-            .shadow(color: Color.black.opacity(state.isExpanded ? 0.24 : 0.0), radius: 18, x: 0, y: 10)
+            .shadow(color: Color.black.opacity(state.isExpanded ? 0.22 : 0.0), radius: 14, x: 0, y: 6)
             .scaleEffect(
                 state.isExpanded ? 1.0 : 0.24,
                 anchor: UnitPoint(x: state.cardAnchorX, y: 0.0)

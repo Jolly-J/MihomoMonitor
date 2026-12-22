@@ -35,7 +35,8 @@ final class DotPanelPresentationState: ObservableObject {
 
     let cardWidth: CGFloat = 324
     let cardHeight: CGFloat = 608
-    let shadowMargin: CGFloat = 20
+    /// 四周透明阴影缓冲边距：确保高斯阴影在到达窗口边缘前完全自然衰减归零，杜绝硬切边。
+    let shadowMargin: CGFloat = 44
     let cardTopGap: CGFloat = 6
 
     var panelWidth: CGFloat {
@@ -234,6 +235,8 @@ final class MenuBarPanelController: NSObject {
             }
         )
         let host = MenuBarPassthroughHostingView(rootView: container)
+        host.wantsLayer = true
+        host.layer?.backgroundColor = NSColor.clear.cgColor
         host.frame = NSRect(origin: .zero, size: initialRect.size)
         host.autoresizingMask = [.width, .height]
         host.interactiveRectProvider = { [weak self] in
