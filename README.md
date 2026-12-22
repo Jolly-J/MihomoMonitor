@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/logo.png" alt="Mihomo Monitor Logo" width="130" />
+<img src="docs/logo.png?v=0.3.0" alt="Mihomo Monitor Logo" width="130" />
 
 # Mihomo Monitor
 ### 专注「代理流量」与「本机网速 / 系统性能」的 macOS 菜单栏工具
@@ -38,7 +38,7 @@
   <tr>
     <td align="center" width="33%">
       <strong>🌐 代理流量</strong><br /><br />
-      <img src="docs/screenshot.jpg" alt="代理流量模式" width="240" />
+      <img src="docs/screenshot-proxy.jpg" alt="代理流量模式" width="240" />
     </td>
     <td align="center" width="33%">
       <strong>📈 本机网速（非代理）</strong><br /><br />
